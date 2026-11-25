@@ -38,7 +38,8 @@ impl Network for Messenger {
     }
 
     fn capabilities(&self) -> Capabilities {
-        Capabilities::ALL.with_voice(false)
+        // Nothing is claimed until a session can connect: the realtime session is not written yet.
+        Capabilities::default()
     }
 
     fn login_flows(&self) -> Vec<LoginFlow> {

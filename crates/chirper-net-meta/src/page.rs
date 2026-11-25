@@ -45,6 +45,8 @@ pub struct InstagramViewer {
     pub fbid: i64,
     /// The Facebook id the account is known by in Messenger, or 0 when the two do not agree.
     pub own_fbid: i64,
+    /// The Instagram web app id the requests identify with (`CurrentUserInitialData.APP_ID`).
+    pub app_id: String,
 }
 
 /// The configs a page defines and the protocol versions it names.
@@ -117,6 +119,7 @@ pub fn parse_instagram(html: &str) -> Result<InstagramViewer, Error> {
         full_name: string_field(data, "full_name"),
         fbid,
         own_fbid,
+        app_id: string_field(user, "APP_ID"),
     })
 }
 

@@ -4,22 +4,45 @@
 //! payloads are MDCore protobufs and its sends go through Thrift on the mqttbypass socket. None of
 //! that is ported yet, so the network stays unavailable and cannot connect.
 
+pub mod delta;
+pub mod flat;
+pub mod frame;
+pub mod graphql;
+pub mod inbox;
+pub mod proto;
+pub mod session;
+
 use async_trait::async_trait;
 use chirper_bridge::model::{Capabilities, LoginFlow};
 use chirper_bridge::{Error, LoginCtx, LoginProcess, Network, Result, Session};
 
-use crate::login::{self, CookieLogin, INSTAGRAM};
+use crate::login::{CookieLogin, INSTAGRAM};
+use session::Endpoints;
 
 /// The network id of Instagram, used in settings, account ids and every stored row. Never changes.
 pub const INSTAGRAM_ID: &str = "instagram";
 
 /// The Instagram driver.
-#[derive(Debug, Default, Clone)]
-pub struct Instagram {}
+#[derive(Debug, Clone)]
+pub struct Instagram {
+    endpoints: Endpoints,
+}
 
 impl Instagram {
+    /// The driver against Instagram's production endpoints.
     pub fn new() -> Self {
-        Self {}
+        Self::with_endpoints(Endpoints::production())
+    }
+
+    /// The driver against other endpoints (a local server in tests).
+    pub fn with_endpoints(endpoints: Endpoints) -> Self {
+        Self { endpoints }
+    }
+}
+
+impl Default for Instagram {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -38,7 +61,15 @@ impl Network for Instagram {
     }
 
     fn capabilities(&self) -> Capabilities {
-        Capabilities::ALL.with_voice(false)
+        // Edits, reactions, replies and unsends are sent and received. Read receipts are received
+        // only: marking chats as read is not ported. Typing, stickers and voice are not ported.
+        Capabilities {
+            edits: true,
+            reactions: true,
+            replies: true,
+            redactions: true,
+            ..Capabilities::default()
+        }
     }
 
     fn login_flows(&self) -> Vec<LoginFlow> {
@@ -65,7 +96,7 @@ impl Network for Instagram {
     }
 
     fn unavailable(&self) -> Option<String> {
-        Some("Instagram's realtime connection is not ported to the unified runtime yet.".to_owned())
+        None
     }
 
     async fn start_login(&self, flow_id: &str, ctx: LoginCtx) -> Result<Box<dyn LoginProcess>> {
@@ -79,8 +110,7 @@ impl Network for Instagram {
     }
 
     async fn connect(&self, ctx: LoginCtx) -> Result<Box<dyn Session>> {
-        let _stored = login::load(&ctx)?;
-        Err(Error::Unsupported("connecting to Instagram"))
+        session::connect(&ctx, &self.endpoints).await
     }
 
     fn supports_remote_logout(&self) -> bool {

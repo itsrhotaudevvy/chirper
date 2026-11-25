@@ -30,6 +30,27 @@ pub const PING_INTERVAL: Duration = Duration::from_secs(10);
 /// How long the transport waits for a pong before it treats the socket as dead.
 pub const PONG_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// Dial a DGW websocket with the given headers and start its transport.
+pub async fn dial(url: &str, headers: &[(&str, String)]) -> Result<Handle, Error> {
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+    use tokio_tungstenite::tungstenite::http::HeaderValue;
+
+    let mut request = url
+        .into_client_request()
+        .map_err(|err| Error::Protocol(format!("realtime address: {err}")))?;
+    for (name, value) in headers {
+        let header = tokio_tungstenite::tungstenite::http::HeaderName::from_bytes(name.as_bytes())
+            .map_err(|_| Error::Protocol(format!("realtime header {name} is invalid")))?;
+        let value = HeaderValue::from_str(value)
+            .map_err(|_| Error::Protocol(format!("realtime header {name} is not text")))?;
+        request.headers_mut().insert(header, value);
+    }
+    let (socket, _response) = tokio_tungstenite::connect_async(request)
+        .await
+        .map_err(|err| Error::Network(format!("realtime connect: {err}")))?;
+    Ok(spawn(socket))
+}
+
 /// Requests the transport actor serves.
 enum Command {
     /// One-off request: open a stream, send `payload`, resolve with the response.
