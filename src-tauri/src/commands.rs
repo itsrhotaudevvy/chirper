@@ -2,6 +2,7 @@
 //! with `locked` while the app is locked and `not_ready` until the core has opened.
 
 use std::collections::BTreeMap;
+use std::future::Future;
 use std::path::Path;
 
 use chirper_core::MediaUpload;
@@ -153,19 +154,44 @@ async fn get_core(state: &AppState) -> CmdResult<chirper_core::Core> {
     state.ready_core()
 }
 
+/// Runs one core call on the async runtime. A panic inside the call comes back as
+/// [`internal_error`] instead of leaving the webview's invoke pending forever.
+async fn guarded<T, F>(call: F) -> CmdResult<T>
+where
+    F: Future<Output = Result<T, chirper_core::Error>> + Send + 'static,
+    T: Send + 'static,
+{
+    match tauri::async_runtime::spawn(call).await {
+        Ok(result) => result.map_err(CmdError::from),
+        Err(_) => {
+            log::error!("a core call panicked or was cancelled");
+            Err(internal_error())
+        }
+    }
+}
+
+/// The error a panicked or aborted core call returns. The panic payload is deliberately left out:
+/// it can carry tokens or cookies, and the webview must never see them.
+fn internal_error() -> CmdError {
+    CmdError::new(code::CORE, "internal error")
+}
+
 #[tauri::command]
 pub async fn start(state: State<'_, AppState>) -> CmdResult<()> {
-    Ok(get_core(&state).await?.start().await?)
+    let core = get_core(&state).await?;
+    guarded(async move { core.start().await }).await
 }
 
 #[tauri::command]
 pub async fn networks(state: State<'_, AppState>) -> CmdResult<Vec<Network>> {
-    Ok(get_core(&state).await?.networks().await?)
+    let core = get_core(&state).await?;
+    guarded(async move { core.networks().await }).await
 }
 
 #[tauri::command]
 pub async fn accounts(state: State<'_, AppState>) -> CmdResult<Vec<Account>> {
-    Ok(get_core(&state).await?.accounts().await?)
+    let core = get_core(&state).await?;
+    guarded(async move { core.accounts().await }).await
 }
 
 #[tauri::command]
@@ -174,7 +200,8 @@ pub async fn start_login(
     network: String,
     flow_id: String,
 ) -> CmdResult<LoginState> {
-    Ok(state.ready_core()?.start_login(&network, &flow_id).await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.start_login(&network, &flow_id).await }).await
 }
 
 #[tauri::command]
@@ -183,10 +210,8 @@ pub async fn submit_login_input(
     process_id: String,
     values: BTreeMap<String, String>,
 ) -> CmdResult<LoginState> {
-    Ok(state
-        .ready_core()?
-        .submit_login_input(&process_id, &values)
-        .await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.submit_login_input(&process_id, &values).await }).await
 }
 
 #[tauri::command]
@@ -195,10 +220,8 @@ pub async fn submit_login_cookies(
     process_id: String,
     cookies: BTreeMap<String, String>,
 ) -> CmdResult<LoginState> {
-    Ok(state
-        .ready_core()?
-        .submit_login_cookies(&process_id, &cookies)
-        .await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.submit_login_cookies(&process_id, &cookies).await }).await
 }
 
 #[tauri::command]
@@ -208,16 +231,18 @@ pub async fn wait_login_step(
     process_id: String,
 ) -> CmdResult<LoginState> {
     let core = state.ready_core()?;
-    let login = core.wait_login_step(&process_id).await?;
+    let worker = core.clone();
+    let login = guarded(async move { core.wait_login_step(&process_id).await }).await?;
     if login.step.kind == LoginStepType::Complete {
-        startup::sync_background_service(&app, &core).await;
+        startup::sync_background_service(&app, &worker).await;
     }
     Ok(login)
 }
 
 #[tauri::command]
 pub async fn cancel_login(state: State<'_, AppState>, process_id: String) -> CmdResult<()> {
-    Ok(state.ready_core()?.cancel_login(&process_id).await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.cancel_login(&process_id).await }).await
 }
 
 #[tauri::command]
@@ -228,8 +253,9 @@ pub async fn logout(
     login_id: String,
 ) -> CmdResult<()> {
     let core = state.ready_core()?;
-    core.logout(&network, &login_id).await?;
-    startup::sync_background_service(&app, &core).await;
+    let worker = core.clone();
+    guarded(async move { core.logout(&network, &login_id).await }).await?;
+    startup::sync_background_service(&app, &worker).await;
     Ok(())
 }
 
@@ -237,12 +263,14 @@ pub async fn logout(
 
 #[tauri::command]
 pub async fn list_chats(state: State<'_, AppState>, filter: ChatFilter) -> CmdResult<Vec<Chat>> {
-    Ok(get_core(&state).await?.list_chats(&filter).await?)
+    let core = get_core(&state).await?;
+    guarded(async move { core.list_chats(&filter).await }).await
 }
 
 #[tauri::command]
 pub async fn get_chat(state: State<'_, AppState>, room_id: String) -> CmdResult<Option<Chat>> {
-    Ok(get_core(&state).await?.get_chat(&room_id).await?)
+    let core = get_core(&state).await?;
+    guarded(async move { core.get_chat(&room_id).await }).await
 }
 
 #[tauri::command]
@@ -252,21 +280,21 @@ pub async fn list_messages(
     before_order: i64,
     limit: u32,
 ) -> CmdResult<Vec<Message>> {
-    Ok(get_core(&state)
-        .await?
-        .list_messages(&room_id, before_order, limit)
-        .await?)
+    let core = get_core(&state).await?;
+    guarded(async move { core.list_messages(&room_id, before_order, limit).await }).await
 }
 
 #[tauri::command]
 pub async fn load_older(state: State<'_, AppState>, room_id: String) -> CmdResult<HasMore> {
-    let has_more = get_core(&state).await?.load_older(&room_id).await?;
+    let core = get_core(&state).await?;
+    let has_more = guarded(async move { core.load_older(&room_id).await }).await?;
     Ok(HasMore { has_more })
 }
 
 #[tauri::command]
 pub async fn sync_history(state: State<'_, AppState>, network: String) -> CmdResult<()> {
-    Ok(get_core(&state).await?.sync_history(&network).await?)
+    let core = get_core(&state).await?;
+    guarded(async move { core.sync_history(&network).await }).await
 }
 
 #[tauri::command]
@@ -275,7 +303,8 @@ pub async fn mark_unread(
     room_id: String,
     unread: bool,
 ) -> CmdResult<()> {
-    Ok(state.ready_core()?.mark_unread(&room_id, unread).await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.mark_unread(&room_id, unread).await }).await
 }
 
 #[tauri::command]
@@ -286,11 +315,13 @@ pub async fn send_text(
     reply_to: Option<String>,
     txn_id: String,
 ) -> CmdResult<EventIdOut> {
-    let id = state
-        .ready_core()?
-        .send_text(&room_id, &text, reply_to.as_deref(), &txn_id)
-        .await?;
-    Ok(event_out(id))
+    let core = state.ready_core()?;
+    guarded(async move {
+        core.send_text(&room_id, &text, reply_to.as_deref(), &txn_id)
+            .await
+            .map(event_out)
+    })
+    .await
 }
 
 /// Sends a file chosen with `pick_files`. Any other path is refused.
@@ -314,16 +345,19 @@ pub async fn send_media(
         return Err(CmdError::invalid("path"));
     }
     let caption = caption.unwrap_or_default();
-    let upload = MediaUpload {
-        path: &canonical,
-        mime_type: &mime,
-        file_name: &file_name,
-        caption: &caption,
-        kind: &kind,
-        reply_to: reply_to.as_deref(),
-        txn_id: &txn_id,
-    };
-    let id = core.send_media(&room_id, upload).await?;
+    let id = guarded(async move {
+        let upload = MediaUpload {
+            path: &canonical,
+            mime_type: &mime,
+            file_name: &file_name,
+            caption: &caption,
+            kind: &kind,
+            reply_to: reply_to.as_deref(),
+            txn_id: &txn_id,
+        };
+        core.send_media(&room_id, upload).await
+    })
+    .await?;
     Ok(event_out(id))
 }
 
@@ -334,7 +368,8 @@ pub async fn edit(
     event_id: String,
     text: String,
 ) -> CmdResult<()> {
-    Ok(state.ready_core()?.edit(&room_id, &event_id, &text).await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.edit(&room_id, &event_id, &text).await }).await
 }
 
 #[tauri::command]
@@ -343,7 +378,8 @@ pub async fn redact(
     room_id: String,
     event_id: String,
 ) -> CmdResult<()> {
-    Ok(state.ready_core()?.redact(&room_id, &event_id).await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.redact(&room_id, &event_id).await }).await
 }
 
 #[tauri::command]
@@ -353,7 +389,8 @@ pub async fn react(
     event_id: String,
     key: String,
 ) -> CmdResult<()> {
-    Ok(state.ready_core()?.react(&room_id, &event_id, &key).await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.react(&room_id, &event_id, &key).await }).await
 }
 
 #[tauri::command]
@@ -363,10 +400,8 @@ pub async fn unreact(
     event_id: String,
     key: String,
 ) -> CmdResult<()> {
-    Ok(state
-        .ready_core()?
-        .unreact(&room_id, &event_id, &key)
-        .await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.unreact(&room_id, &event_id, &key).await }).await
 }
 
 #[tauri::command]
@@ -375,7 +410,8 @@ pub async fn mark_read(
     room_id: String,
     event_id: String,
 ) -> CmdResult<()> {
-    Ok(state.ready_core()?.mark_read(&room_id, &event_id).await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.mark_read(&room_id, &event_id).await }).await
 }
 
 #[tauri::command]
@@ -384,7 +420,8 @@ pub async fn set_typing(
     room_id: String,
     typing: bool,
 ) -> CmdResult<()> {
-    Ok(state.ready_core()?.set_typing(&room_id, typing).await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.set_typing(&room_id, typing).await }).await
 }
 
 #[tauri::command]
@@ -393,12 +430,14 @@ pub async fn set_chat_flags(
     room_id: String,
     flags: ChatFlags,
 ) -> CmdResult<()> {
-    Ok(state.ready_core()?.set_chat_flags(&room_id, &flags).await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.set_chat_flags(&room_id, &flags).await }).await
 }
 
 #[tauri::command]
 pub async fn media_file(state: State<'_, AppState>, url: String) -> CmdResult<PathOut> {
-    let path = get_core(&state).await?.media_file(&url).await?;
+    let core = get_core(&state).await?;
+    let path = guarded(async move { core.media_file(&url).await }).await?;
     let path = path
         .to_str()
         .ok_or_else(|| CmdError::new(code::CORE, "the media path is not UTF-8"))?
@@ -412,17 +451,20 @@ pub async fn search(
     query: String,
     limit: u32,
 ) -> CmdResult<Vec<Message>> {
-    Ok(get_core(&state).await?.search(&query, limit).await?)
+    let core = get_core(&state).await?;
+    guarded(async move { core.search(&query, limit).await }).await
 }
 
 #[tauri::command]
 pub async fn settings(state: State<'_, AppState>) -> CmdResult<CoreSettings> {
-    Ok(state.ready_core()?.settings().await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.settings().await }).await
 }
 
 #[tauri::command]
 pub async fn set_settings(state: State<'_, AppState>, settings: CoreSettings) -> CmdResult<()> {
-    Ok(state.ready_core()?.set_settings(&settings).await?)
+    let core = state.ready_core()?;
+    guarded(async move { core.set_settings(&settings).await }).await
 }
 
 // ---- app: information, feedback and notifications ------------------------------------------
@@ -876,5 +918,25 @@ mod tests {
             notification_text(&Prefs::default(), "Bob", "hi"),
             ("Bob".to_owned(), "hi".to_owned())
         );
+    }
+
+    async fn panics_with_secret() -> Result<(), chirper_core::Error> {
+        panic!("secret-token-123");
+    }
+
+    #[test]
+    fn a_panicking_core_call_becomes_a_fixed_internal_error() {
+        let err = tauri::async_runtime::block_on(guarded(panics_with_secret()))
+            .expect_err("a panic must come back as an error, not a value");
+        assert_eq!(err.code, code::CORE);
+        assert_eq!(err.message, "internal error");
+        assert!(!err.message.contains("secret"));
+    }
+
+    #[test]
+    fn a_successful_core_call_passes_its_value_through() {
+        let value =
+            tauri::async_runtime::block_on(guarded(async { Ok::<_, chirper_core::Error>(7) }));
+        assert_eq!(value, Ok(7));
     }
 }

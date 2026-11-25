@@ -697,12 +697,14 @@ dependencies = [
  "hex",
  "log",
  "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "thiserror 2.0.21",
  "tokio",
  "url",
+ "webpki-roots 1.0.12",
  "zeroize",
 ]
 
@@ -846,13 +848,35 @@ dependencies = [
 ]
 
 [[package]]
-name = "chirper-net-meta"
+name = "chirper-net-matrix"
 version = "0.2.1"
 dependencies = [
  "async-trait",
  "chirper-bridge",
  "log",
+ "percent-encoding",
+ "reqwest",
+ "serde",
+ "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "chirper-net-meta"
+version = "0.2.1"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "chirper-bridge",
+ "futures-util",
+ "getrandom 0.4.3",
+ "log",
+ "percent-encoding",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
  "zeroize",
 ]
 
@@ -934,8 +958,17 @@ name = "chirper-net-twitter"
 version = "0.2.1"
 dependencies = [
  "async-trait",
+ "base64 0.23.1",
  "chirper-bridge",
  "log",
+ "md-5",
+ "percent-encoding",
+ "rand 0.8.8",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
  "tokio",
  "zeroize",
 ]
@@ -973,6 +1006,10 @@ dependencies = [
  "x25519-dalek",
  "zeroize",
 ]
+
+[[package]]
+name = "chirper-olm"
+version = "0.2.1"
 
 [[package]]
 name = "chirper-signal-protocol"
