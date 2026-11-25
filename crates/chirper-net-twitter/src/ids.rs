@@ -30,9 +30,9 @@ pub fn message_id(event_id: &str) -> String {
     event_id.to_owned()
 }
 
-/// The login id of an X account: the prefix plus the user id.
+/// The login id of an X account: the user id itself, as the Go bridge's `MakeUserLoginID` has it.
 pub fn login_id(user_id: &str) -> String {
-    format!("twitter_{user_id}")
+    user_id.to_owned()
 }
 
 /// The time of a snowflake id, in Unix milliseconds, or 0 when the id is not a snowflake.
@@ -64,8 +64,8 @@ mod tests {
     }
 
     #[test]
-    fn a_login_id_is_prefixed_with_the_user_id() {
-        assert_eq!(login_id("1234"), "twitter_1234");
+    fn a_login_id_is_the_bare_user_id() {
+        assert_eq!(login_id("1234"), "1234");
     }
 
     #[test]

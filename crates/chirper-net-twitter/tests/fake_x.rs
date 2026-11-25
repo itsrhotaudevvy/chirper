@@ -456,9 +456,9 @@ async fn cookies_login_connect_receive_send_backfill_and_media() {
     let LoginStep::Complete { login_id } = done else {
         panic!("the login completes");
     };
-    assert_eq!(login_id, "twitter_111");
+    assert_eq!(login_id, "111");
     secrets
-        .move_prefix("twitter/pending/", "twitter/twitter_111/")
+        .move_prefix("twitter/pending/", "twitter/111/")
         .expect("move");
 
     // Connect: the chat list, then the running state with the profile.
@@ -815,9 +815,9 @@ async fn password_login_with_two_factor_then_connect() {
     let LoginStep::Complete { login_id } = done else {
         panic!("the login completes");
     };
-    assert_eq!(login_id, "twitter_111");
+    assert_eq!(login_id, "111");
     secrets
-        .move_prefix("twitter/pending/", "twitter/twitter_111/")
+        .move_prefix("twitter/pending/", "twitter/111/")
         .expect("move");
 
     // Every JetFuel action carried its own Castle token, in order.
