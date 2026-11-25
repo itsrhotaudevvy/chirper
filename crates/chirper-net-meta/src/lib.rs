@@ -1,105 +1,79 @@
-//! Messenger and Instagram drivers for Chirper's unified bridge runtime. Work in progress: the network is listed as
-//! unavailable until its protocol client is complete.
+//! Messenger and Instagram drivers for Chirper's unified bridge runtime.
+//!
+//! Both networks log in with cookies and check the account against its web page. The realtime
+//! protocol pieces (the DGW frame codec and transport, the lightspeed decoder and tables, the task
+//! payloads and the conversions) are built and tested; the sessions that connect them are not yet,
+//! so both networks report themselves unavailable.
 
 #![forbid(unsafe_code)]
 
-use async_trait::async_trait;
+pub mod convert;
+pub mod dgw;
+pub mod http;
+pub mod ids;
+pub mod instagram;
+pub mod login;
+pub mod ls;
+pub mod messenger;
+pub mod page;
+pub mod tasks;
+pub mod transport;
 
-use chirper_bridge::model::{Capabilities, LoginFlow};
-use chirper_bridge::{Error, LoginCtx, LoginProcess, Network, Result, Session};
+pub use instagram::{INSTAGRAM_ID, Instagram};
+pub use messenger::{MESSENGER_ID, Messenger};
 
-/// The network id of Messenger, used in settings, account ids and every stored row. Never changes.
-pub const MESSENGER_ID: &str = "messenger";
+#[cfg(test)]
+mod tests {
+    use chirper_bridge::Network;
 
-/// The Messenger driver.
-#[derive(Debug, Default, Clone)]
-pub struct Messenger {}
+    use super::*;
 
-impl Messenger {
-    pub fn new() -> Self {
-        Self {}
-    }
-}
+    #[test]
+    fn the_networks_keep_the_names_colours_and_flow_ids_of_the_reference() {
+        let messenger = Messenger::new();
+        assert_eq!(messenger.id(), "messenger");
+        assert_eq!(messenger.name(), "Facebook Messenger");
+        assert_eq!(messenger.color(), "#FF2542");
+        let ids: Vec<String> = messenger
+            .login_flows()
+            .into_iter()
+            .map(|flow| flow.id)
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                "facebook",
+                "messenger",
+                "messenger-lite",
+                "messenger-lite-android"
+            ]
+        );
 
-#[async_trait]
-impl Network for Messenger {
-    fn id(&self) -> &'static str {
-        MESSENGER_ID
-    }
-
-    fn name(&self) -> &'static str {
-        "Messenger"
-    }
-
-    fn color(&self) -> &'static str {
-        "#FF2542"
-    }
-
-    fn capabilities(&self) -> Capabilities {
-        Capabilities::default()
-    }
-
-    fn login_flows(&self) -> Vec<LoginFlow> {
-        Vec::new()
-    }
-
-    fn unavailable(&self) -> Option<String> {
-        Some("Messenger is being ported to the unified Rust runtime.".to_owned())
-    }
-
-    async fn start_login(&self, _flow_id: &str, _ctx: LoginCtx) -> Result<Box<dyn LoginProcess>> {
-        Err(Error::Unsupported("logging in to Messenger"))
-    }
-
-    async fn connect(&self, _ctx: LoginCtx) -> Result<Box<dyn Session>> {
-        Err(Error::Unsupported("connecting to Messenger"))
-    }
-}
-
-/// The network id of Instagram, used in settings, account ids and every stored row. Never changes.
-pub const INSTAGRAM_ID: &str = "instagram";
-
-/// The Instagram driver.
-#[derive(Debug, Default, Clone)]
-pub struct Instagram {}
-
-impl Instagram {
-    pub fn new() -> Self {
-        Self {}
-    }
-}
-
-#[async_trait]
-impl Network for Instagram {
-    fn id(&self) -> &'static str {
-        INSTAGRAM_ID
+        let instagram = Instagram::new();
+        assert_eq!(instagram.id(), "instagram");
+        assert_eq!(instagram.name(), "Instagram");
+        assert_eq!(instagram.color(), "#E1306C");
+        let flows = instagram.login_flows();
+        let ids: Vec<&str> = flows.iter().map(|flow| flow.id.as_str()).collect();
+        assert_eq!(ids, ["android", "instagram", "instagram-password"]);
+        assert_eq!(flows[1].name, "Cookies");
+        assert_eq!(
+            flows[1].description,
+            "Login using cookies from instagram.com"
+        );
     }
 
-    fn name(&self) -> &'static str {
-        "Instagram"
-    }
-
-    fn color(&self) -> &'static str {
-        "#E1306C"
-    }
-
-    fn capabilities(&self) -> Capabilities {
-        Capabilities::default()
-    }
-
-    fn login_flows(&self) -> Vec<LoginFlow> {
-        Vec::new()
-    }
-
-    fn unavailable(&self) -> Option<String> {
-        Some("Instagram is being ported to the unified Rust runtime.".to_owned())
-    }
-
-    async fn start_login(&self, _flow_id: &str, _ctx: LoginCtx) -> Result<Box<dyn LoginProcess>> {
-        Err(Error::Unsupported("logging in to Instagram"))
-    }
-
-    async fn connect(&self, _ctx: LoginCtx) -> Result<Box<dyn Session>> {
-        Err(Error::Unsupported("connecting to Instagram"))
+    #[test]
+    fn both_networks_claim_the_reference_capabilities_and_stay_unavailable() {
+        for caps in [
+            Messenger::new().capabilities(),
+            Instagram::new().capabilities(),
+        ] {
+            assert!(caps.edits && caps.reactions && caps.replies && caps.redactions);
+            assert!(caps.typing && caps.read_receipts && caps.stickers);
+            assert!(!caps.voice);
+        }
+        assert!(Messenger::new().unavailable().is_some());
+        assert!(Instagram::new().unavailable().is_some());
     }
 }
