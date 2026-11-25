@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LoginStep } from '../../lib/core';
-import { fieldErrors, fieldView, statusWord, viewForStep } from './loginView';
+import { fieldErrors, fieldView, showsContinue, statusWord, viewForStep } from './loginView';
 
 const base = { stepId: 's', instructions: 'Do it' };
 
@@ -18,6 +18,24 @@ describe('viewForStep', () => {
     expect(view.fields).toEqual([
       expect.objectContaining({ id: 'phone', label: 'Phone', input: 'tel', inputmode: 'tel', autocomplete: 'tel' }),
     ]);
+  });
+
+  it('maps a permission button step to a form with only that button', () => {
+    const step: LoginStep = {
+      ...base,
+      type: 'user_input',
+      stepId: 'permissions',
+      userInput: {
+        fields: [{ id: 'allow', name: 'Allow SMS access', type: 'button', description: 'Read and send texts.', options: [], pattern: '' }],
+      },
+    };
+    const view = viewForStep(step);
+    expect(view.kind).toBe('form');
+    if (view.kind !== 'form') return;
+    expect(view.fields).toEqual([
+      expect.objectContaining({ id: 'allow', label: 'Allow SMS access', button: true, description: 'Read and send texts.' }),
+    ]);
+    expect(showsContinue(view.fields)).toBe(false);
   });
 
   it('turns a QR display into a qr view with its data', () => {
@@ -62,13 +80,37 @@ describe('fieldView', () => {
     ['2fa_code', 'text', 'numeric', 'one-time-code'],
     ['username', 'text', 'text', 'username'],
     ['token', 'text', 'text', 'off'],
+    ['number', 'text', 'numeric', 'off'],
   ])('maps connector type %s to input %s, inputmode %s, autocomplete %s', (type, input, inputmode, autocomplete) => {
     const view = fieldView({ id: 'f', name: '', type, description: '', options: [], pattern: '' });
     expect(view).toEqual(expect.objectContaining({ input, inputmode, autocomplete, label: 'f' }));
   });
 
+  it('marks a button field and keeps its label and description', () => {
+    expect(fieldView({ id: 'allow', name: 'Allow SMS access', type: 'button', description: 'Why.', options: [], pattern: '' })).toEqual(
+      expect.objectContaining({ id: 'allow', label: 'Allow SMS access', button: true, description: 'Why.' }),
+    );
+    expect(fieldView({ id: 'phone', name: 'Phone', type: 'phone', description: '', options: [], pattern: '' }).button).toBe(false);
+  });
+
   it('keeps options so the field can be a choice', () => {
     expect(fieldView({ id: 'f', name: 'Server', type: 'select', description: '', options: ['a', 'b'], pattern: '' }).options).toEqual(['a', 'b']);
+  });
+});
+
+describe('showsContinue', () => {
+  const button = fieldView({ id: 'allow', name: 'Allow', type: 'button', description: '', options: [], pattern: '' });
+  const text = fieldView({ id: 'phone', name: 'Phone', type: 'phone', description: '', options: [], pattern: '' });
+
+  it('hides Continue when every field is a button', () => {
+    expect(showsContinue([button])).toBe(false);
+    expect(showsContinue([button, button])).toBe(false);
+  });
+
+  it('keeps Continue for text fields, mixed steps and steps with no fields', () => {
+    expect(showsContinue([text])).toBe(true);
+    expect(showsContinue([button, text])).toBe(true);
+    expect(showsContinue([])).toBe(true);
   });
 });
 

@@ -4,10 +4,16 @@ export type InputKind = 'text' | 'tel' | 'email' | 'password';
 export type InputMode = 'text' | 'tel' | 'email' | 'numeric';
 export type Autocomplete = 'tel' | 'email' | 'current-password' | 'one-time-code' | 'username' | 'off';
 
-/** How one connector input field is shown. `options` non-empty means a choice, not free text. */
+/**
+ * How one connector input field is shown. `options` non-empty means a choice, not free text. A
+ * `button` field is an action: it has no text input, and pressing it submits the form with "1".
+ */
 export interface FieldView {
   id: string;
   label: string;
+  button: boolean;
+  /** One short muted line under a button field. */
+  description: string;
   input: InputKind;
   inputmode: InputMode;
   autocomplete: Autocomplete;
@@ -79,6 +85,8 @@ export function fieldView(field: InputField): FieldView {
   return {
     id: field.id,
     label: field.name || field.id,
+    button: field.type === 'button',
+    description: field.description,
     ...inputFor(field.type),
     options: field.options,
     pattern: field.pattern,
@@ -100,9 +108,19 @@ function inputFor(type: string): Pick<FieldView, 'input' | 'inputmode' | 'autoco
       return { input: 'text', inputmode: 'numeric', autocomplete: 'one-time-code' };
     case 'username':
       return { input: 'text', inputmode: 'text', autocomplete: 'username' };
+    case 'number':
+      return { input: 'text', inputmode: 'numeric', autocomplete: 'off' };
     default:
       return { input: 'text', inputmode: 'text', autocomplete: 'off' };
   }
+}
+
+/**
+ * Whether a form shows its Continue button. A step whose fields are all buttons has no Continue:
+ * pressing the field's button is the action. A step with no fields keeps Continue.
+ */
+export function showsContinue(fields: readonly FieldView[]): boolean {
+  return fields.length === 0 || fields.some((field) => !field.button);
 }
 
 /**

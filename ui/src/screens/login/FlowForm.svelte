@@ -3,11 +3,11 @@
   import Button from '../../lib/components/Button.svelte';
   import Segmented from '../../lib/components/Segmented.svelte';
   import TextField from '../../lib/components/TextField.svelte';
-  import { fieldErrors, type FieldView } from './loginView';
+  import { fieldErrors, showsContinue, type FieldView } from './loginView';
 
   interface Props {
     fields: readonly FieldView[];
-    /** Network id: the Continue button takes its colour. */
+    /** Network id: the Continue and field buttons take its colour. */
     network: string;
     busy: boolean;
     onsubmit: (values: Record<string, string>) => void;
@@ -21,11 +21,18 @@
   );
   let tried = $state(false);
   const errors = $derived(tried ? fieldErrors(fields, values) : {});
+  const continues = $derived(showsContinue(fields));
 
   function submit(): void {
     tried = true;
     if (Object.keys(fieldErrors(fields, values)).length > 0 || busy) return;
     onsubmit({ ...values });
+  }
+
+  /* A button field is the action: pressing it sets its value to "1" and submits the whole form. */
+  function press(field: FieldView): void {
+    values[field.id] = '1';
+    submit();
   }
 </script>
 
@@ -37,7 +44,16 @@
   }}
 >
   {#each fields as field (field.id)}
-    {#if field.options.length > 0}
+    {#if field.button}
+      <div class="action">
+        <Button color={network} disabled={busy} onclick={() => press(field)}>
+          {busy ? 'Waiting…' : field.label}
+        </Button>
+        {#if field.description}
+          <p class="note t-label">{field.description}</p>
+        {/if}
+      </div>
+    {:else if field.options.length > 0}
       <div class="choice">
         <span class="label t-label">{field.label}</span>
         <Segmented
@@ -60,9 +76,11 @@
       />
     {/if}
   {/each}
-  <div class="actions">
-    <Button type="submit" color={network} disabled={busy}>Continue</Button>
-  </div>
+  {#if continues}
+    <div class="actions">
+      <Button type="submit" color={network} disabled={busy}>Continue</Button>
+    </div>
+  {/if}
 </form>
 
 <style>
@@ -76,7 +94,13 @@
     gap: var(--s-2);
   }
 
-  .label {
+  .action {
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  .label,
+  .note {
     color: var(--on-muted);
   }
 
