@@ -859,6 +859,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "zeroize",
 ]
 
 [[package]]
@@ -869,9 +870,7 @@ dependencies = [
  "base64 0.23.1",
  "chirper-bridge",
  "futures-util",
- "getrandom 0.4.3",
  "log",
- "percent-encoding",
  "reqwest",
  "serde",
  "serde_json",
@@ -1010,6 +1009,22 @@ dependencies = [
 [[package]]
 name = "chirper-olm"
 version = "0.2.1"
+dependencies = [
+ "aes",
+ "base64 0.21.7",
+ "bs58",
+ "cbc",
+ "curve25519-dalek",
+ "ed25519-dalek",
+ "hex",
+ "hkdf 0.12.4",
+ "hmac 0.12.1",
+ "rand 0.8.8",
+ "serde_json",
+ "sha2 0.10.9",
+ "x25519-dalek",
+ "zeroize",
+]
 
 [[package]]
 name = "chirper-signal-protocol"
@@ -1653,6 +1668,30 @@ name = "dyn-clone"
 version = "1.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
+
+[[package]]
+name = "ed25519"
+version = "2.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "115531babc129696a58c64a4fef0a8bf9e9698629fb97e9e40767d235cfbcd53"
+dependencies = [
+ "pkcs8",
+ "signature",
+]
+
+[[package]]
+name = "ed25519-dalek"
+version = "2.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "70e796c081cee67dc755e1a36a0a172b897fab85fc3f6bc48307991f64e4eca9"
+dependencies = [
+ "curve25519-dalek",
+ "ed25519",
+ "serde",
+ "sha2 0.10.9",
+ "subtle",
+ "zeroize",
+]
 
 [[package]]
 name = "either"
