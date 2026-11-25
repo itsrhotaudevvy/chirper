@@ -1,0 +1,11 @@
+[package]
+name = "chirper-net-matrix"
+description = "Matrix driver for Chirper's unified bridge runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+chirper-bridge = { path = "../chirper-bridge" }

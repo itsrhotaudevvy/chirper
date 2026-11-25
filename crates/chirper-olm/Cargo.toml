@@ -1,0 +1,10 @@
+[package]
+name = "chirper-olm"
+description = "Chirper's own Olm and Megolm (Matrix end-to-end encryption)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version = "1.90"
+publish = false
+
+[dependencies]

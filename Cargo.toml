@@ -2,6 +2,8 @@
 resolver = "3"
 members = [
     "crates/chirper-bridge",
+    "crates/chirper-olm",
+    "crates/chirper-net-matrix",
     "crates/chirper-core",
     "crates/chirper-net-testnet",
     "crates/chirper-net-discord",
