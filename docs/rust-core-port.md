@@ -1,6 +1,6 @@
-# Rust core port (branch `rust-core-port`)
+# Rust core port (main branch)
 
-The Go core has been removed. The core, the bridge runtime and every network driver are Rust.
+The Rust core is the maintained implementation on `main`. The old Go implementation is preserved on the outdated `go-core` branch. The core, the bridge runtime and every network driver are Rust.
 
 ## Decided
 

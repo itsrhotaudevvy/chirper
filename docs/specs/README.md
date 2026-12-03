@@ -1,4 +1,4 @@
-# Driver and protocol specs (rust-core-port)
+# Driver and protocol specs (main)
 
 Each file in this directory is the complete brief for one implementation task. An implementation
 agent reads **this file first, then its own spec**, and nothing it does may contradict either.

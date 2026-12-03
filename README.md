@@ -21,6 +21,10 @@ the app process.
 
 ---
 
+## Core and branches
+
+`main` is the actively maintained Rust implementation. The historical [Go core](https://github.com/itsrhotaudevvy/chirper/tree/go-core) is preserved on `go-core` for reference and is outdated. New development and releases use `main`.
+
 ## Downloads
 
 Release packages are on the [GitHub Releases](https://github.com/itsrhotaudevvy/chirper/releases/latest)

@@ -78,7 +78,7 @@ Settings that persist are in `prefs.json`; see [CONTRACT.md](CONTRACT.md) sectio
 
 ## 5. Status
 
-Status for this refresh, on branch `rust-core-port`. The builds were not run for this document; it
+Historical status from the Rust core port before its promotion to `main`. The builds were not run for this document; it
 describes the code and the checks that CI runs.
 
 What CI checks on every push to `main` and on every pull request (`.github/workflows/ci.yml`):
