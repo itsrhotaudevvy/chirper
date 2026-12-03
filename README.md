@@ -1,3 +1,6 @@
+> [!WARNING]
+> **Outdated Go core (legacy branch).** Active development, builds and releases use the Rust core on [main](https://github.com/itsrhotaudevvy/chirper/tree/main). This branch is preserved for historical reference.
+
 <p align="center">
   <img src="assets/brand/icon.svg" width="128" height="128" alt="Chirper icon">
 </p>
