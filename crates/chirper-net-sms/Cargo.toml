@@ -11,7 +11,7 @@ publish = false
 chirper-bridge = { path = "../chirper-bridge" }
 async-trait = "=0.1.92"
 log = "=0.4.35"
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 tokio = { version = "=1.54.1", features = ["sync", "time", "macros", "rt"] }
 
 [dev-dependencies]

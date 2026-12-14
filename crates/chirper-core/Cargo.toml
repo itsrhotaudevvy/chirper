@@ -52,12 +52,12 @@ chirper-net-slack = { path = "../chirper-net-slack", optional = true }
 chirper-net-bluesky = { path = "../chirper-net-bluesky", optional = true }
 aes-gcm = "=0.11.1"
 async-trait = "=0.1.92"
-getrandom = "=0.4.3"
+getrandom = "=0.4.4"
 hex = "=0.4.3"
 log = "=0.4.35"
 rusqlite = { version = "=0.43.0", default-features = false }
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.154", features = ["raw_value"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["raw_value"] }
 thiserror = "=2.0.21"
 tokio = { version = "=1.54.1", features = ["rt-multi-thread", "sync", "time", "fs", "macros"] }
 zeroize = { version = "=1.9.2", features = ["derive"] }
