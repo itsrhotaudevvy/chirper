@@ -11,8 +11,8 @@ publish = false
 chirper-bridge = { path = "../chirper-bridge" }
 async-trait = "=0.1.92"
 log = "=0.4.35"
-tokio = { version = "=1.54.1", features = ["sync", "time", "macros", "rt"] }
+tokio = { version = "=1.54.2", features = ["sync", "time", "macros", "rt"] }
 zeroize = "=1.9.2"
 
 [dev-dependencies]
-tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "time"] }
+tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "time"] }

@@ -13,17 +13,17 @@ links = "tauri-plugin-chirper-native"
 # dependency is needed there.
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
 tauri = "=2.12.6"
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
 base64 = "=0.23.1"
-getrandom = "=0.4.3"
+getrandom = "=0.4.4"
 log = "=0.4.35"
 thiserror = "=2.0.21"
 zeroize = "=1.9.2"
 
 # The keyfile unit tests fill their fixtures from the OS random source on the host.
 [dev-dependencies]
-getrandom = "=0.4.3"
+getrandom = "=0.4.4"
 
 [build-dependencies]
 tauri-plugin = { version = "=2.7.3", features = ["build"] }
